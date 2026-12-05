@@ -89,6 +89,8 @@ A list of every trading day in view, with its move and VIX close. Pick a day to 
 
 **Prev** and **Next** step through the days.
 
+**All days**, at the top of the list, swaps the ladder for one table of every trade in view, newest first, with each day's move. Click a date in the table to open that day.
+
 The **Structure** and **Outcome** menus above the list take several values at once. Each selection appears as a chip with the others at the top of the page; remove a chip to drop that filter.
 
 ## What if

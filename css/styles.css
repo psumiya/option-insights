@@ -2648,6 +2648,23 @@ body,
 .zd-day-move { grid-area: move; font-size: 12px; color: var(--color-text-secondary); }
 .zd-day-pl { grid-area: pl; font-size: 13px; font-weight: 500; }
 
+.zd-day-all {
+    margin-bottom: 4px;
+    border-bottom-color: var(--color-border);
+}
+
+.zd-link {
+    padding: 0;
+    color: var(--color-accent);
+    background: none;
+    border: none;
+    font: inherit;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+.zd-link:hover { text-decoration: underline; }
+
 .zd-day-detail {
     min-width: 0;
 }

@@ -329,13 +329,22 @@ class ZeroDtePanel {
     explorerHtml(positions) {
         const s = this.state;
         const days = ZeroDteAnalytics.byDay(positions, s.measure);
-        if (!days.some(d => d.date === s.day)) s.day = days.length ? days[days.length - 1].date : null;
+        if (s.day !== 'all' && !days.some(d => d.date === s.day)) s.day = days.length ? days[days.length - 1].date : null;
         this.days = days;
+        const allDays = s.day === 'all';
         const index = days.findIndex(d => d.date === s.day);
         const day = days[index];
+        const totalPl = days.reduce((sum, d) => sum + d.pl, 0);
+        const tradeCount = days.reduce((sum, d) => sum + d.positions.length, 0);
 
         const structures = ZeroDteAnalytics.structures(this.measured.positions);
-        const list = [...days].reverse().map(d => {
+        const allButton = `
+            <button class="zd-day zd-day-all${allDays ? ' active' : ''}" data-action="day" data-value="all" aria-pressed="${allDays}">
+                <span class="zd-day-date">All days</span>
+                <span class="zd-day-move">${tradeCount} trade${tradeCount === 1 ? '' : 's'} · ${days.length} day${days.length === 1 ? '' : 's'}</span>
+                <span class="zd-day-pl ${ZeroDtePanel.plClass(totalPl)}">${ZeroDtePanel.money(totalPl)}</span>
+            </button>`;
+        const list = allButton + [...days].reverse().map(d => {
             const vix = this.vix.get(d.date);
             return `
             <button class="zd-day${d.date === s.day ? ' active' : ''}" data-action="day" data-value="${d.date}" aria-pressed="${d.date === s.day}">
@@ -359,6 +368,14 @@ class ZeroDtePanel {
                 <div class="zd-explorer">
                     <div class="zd-days" aria-label="Trading days">${list}</div>
                     <div class="zd-day-detail">
+                        ${allDays ? `
+                        <div class="zd-day-head">
+                            <div>
+                                <div class="zd-day-title">All days</div>
+                                <div class="card-sub">${tradeCount} trade${tradeCount === 1 ? '' : 's'} over ${days.length} trading day${days.length === 1 ? '' : 's'} · net ${ZeroDtePanel.money(totalPl)}. Pick a single day to see its price ladder.</div>
+                            </div>
+                        </div>
+                        <div class="zd-table-wrap">${this.allTradesHtml(days)}</div>` : `
                         <div class="zd-day-head">
                             <div>
                                 <div class="zd-day-title">${ZeroDtePanel.longDate(day.date)}</div>
@@ -371,7 +388,7 @@ class ZeroDtePanel {
                             </div>
                         </div>
                         <div class="zd-ladder"></div>
-                        <div class="zd-table-wrap">${this.dayTradesHtml(day)}</div>
+                        <div class="zd-table-wrap">${this.dayTradesHtml(day)}</div>`}
                     </div>
                 </div>` : `<p class="zd-empty-inline">No trades match these filters.</p>`}
             </section>`;
@@ -506,6 +523,20 @@ class ZeroDtePanel {
                 <td class="zd-num ${ZeroDtePanel.plClass(p.pl)}">${ZeroDtePanel.money(p.pl, 2)}</td>
             </tr>`).join('');
         return `<table class="data-table zd-table"><thead><tr><th>Entry ET</th><th>Structure</th><th>Legs</th><th>Outcome</th><th class="zd-num">P&amp;L</th></tr></thead><tbody>${rows}</tbody></table>`;
+    }
+
+    allTradesHtml(days) {
+        const rows = [...days].reverse().flatMap(d => d.positions.map(p => `
+            <tr>
+                <td><button class="zd-link" data-action="day" data-value="${d.date}">${ZeroDtePanel.shortDate(d.date)}</button></td>
+                <td class="zd-num">${ZeroDtePanel.signedPct(d.move)}</td>
+                <td>${ZeroDtePanel.etTime(p.entryMinutes)}</td>
+                <td>${ZeroDtePanel.esc(p.structure)}</td>
+                <td class="zd-legs">${ZeroDtePanel.legsText(p.legs)}</td>
+                <td>${p.outcome}</td>
+                <td class="zd-num ${ZeroDtePanel.plClass(p.pl)}">${ZeroDtePanel.money(p.pl, 2)}</td>
+            </tr>`)).join('');
+        return `<table class="data-table zd-table"><thead><tr><th>Day</th><th class="zd-num">Day move</th><th>Entry ET</th><th>Structure</th><th>Legs</th><th>Outcome</th><th class="zd-num">P&amp;L</th></tr></thead><tbody>${rows}</tbody></table>`;
     }
 
     drawLadder() {

@@ -132,7 +132,7 @@ class AskAiPanel {
       return;
     }
     const text = this._text();
-    this.previewText.textContent = text;
+    if (this.previewText.textContent !== text) this.previewText.textContent = text;
     this.preview.querySelector('summary').textContent =
       `See exactly what will be copied (${text.length.toLocaleString()} characters)`;
   }

@@ -15,6 +15,6 @@ The tabs under the header switch between five views. The date range and position
 | [Research]({{ '/views/research/' | relative_url }}) | Test a specific cut of closed trades and see whether the pattern is statistically real |
 | [SPX 0DTE]({{ '/views/spx-0dte/' | relative_url }}) | Line up same-day SPX trades against each day's move and short-strike distance |
 | [Trades]({{ '/views/trades/' | relative_url }}) | Inspect, sort and search the reconstructed trades behind every chart |
-| [Ask Claude]({{ '/views/ask-claude/' | relative_url }}) | Hand a summary of your trades to Claude for questions that need judgment |
+| [Ask AI]({{ '/views/ask-ai/' | relative_url }}) | Hand a summary of your trades to any AI assistant for questions that need judgment |
 
 The current view lives in the URL hash (`#report`, `#research`, `#spx0dte`, `#trades`, `#ask`), so a bookmark or reload reopens the same place.

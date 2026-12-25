@@ -16,7 +16,7 @@ Option Insights is plain HTML, CSS and JavaScript with no build step. D3 draws t
 | `js/strategy-detector.js`, `js/tasty-strategy-mapper.js` | Naming multi-leg positions |
 | `js/analytics-engine.js` | Metrics behind the report |
 | `js/research-*.js` | The Research view: presets, analytics, outputs |
-| `js/ai-context.js`, `js/ai-panel.js` | The Ask Claude summary and view |
+| `js/ai-context.js`, `js/ai-panel.js` | The Ask AI summary and view |
 | `js/visualizations/` | One file per chart |
 | `tests/` | Node tests and older browser test pages |
 

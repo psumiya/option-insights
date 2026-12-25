@@ -29,7 +29,7 @@ The site lives in `docs/` and is built by GitHub Pages with the [Just the Docs](
 ```bash
 cd docs
 bundle init
-bundle add jekyll just-the-docs jekyll-remote-theme
+bundle add jekyll just-the-docs jekyll-remote-theme jekyll-redirect-from
 bundle exec jekyll serve
 ```
 

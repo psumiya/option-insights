@@ -1,6 +1,6 @@
 /**
  * Tab Manager
- * Switches between the Report, Research, Trades and Ask Claude views and mirrors the
+ * Switches between the Report, Research, Trades and Ask AI views and mirrors the
  * active view in the URL hash so it survives reloads and can be linked.
  */
 

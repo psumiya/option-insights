@@ -1,5 +1,5 @@
 /**
- * The summary the Ask Claude view copies: what it carries, what it leaves
+ * The summary the Ask AI view copies: what it carries, what it leaves
  * out, and the text wrapped around it
  */
 import { test } from 'node:test';

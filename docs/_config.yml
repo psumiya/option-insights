@@ -3,6 +3,7 @@ description: Documentation for Option Insights, a private, in-browser options tr
 remote_theme: just-the-docs/just-the-docs@v0.10.1
 plugins:
   - jekyll-remote-theme
+  - jekyll-redirect-from
 
 url: https://psumiya.github.io
 baseurl: /option-insights/docs

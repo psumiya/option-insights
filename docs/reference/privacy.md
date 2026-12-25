@@ -32,9 +32,9 @@ Symbol and strategy filters are kept only in the URL. **Clear** in the header re
 - No analytics or tracking of any kind
 - No network requests carrying your data. The only files the app fetches are its own cached SPX and VIX bars, for the [SPX 0DTE]({{ '/views/spx-0dte/' | relative_url }}) view.
 
-## Ask Claude
+## Ask AI
 
-The [Ask Claude]({{ '/views/ask-claude/' | relative_url }}) view puts a summary on your clipboard and, if you choose, opens claude.ai in a new tab. Nothing is sent by the app. The summary reaches Anthropic only if you paste it into Claude, under your own account. It holds totals, breakdowns and your largest trades, never the CSV. Use **See exactly what will be copied** to review it first.
+The [Ask AI]({{ '/views/ask-ai/' | relative_url }}) view puts a summary on your clipboard. Nothing is sent by the app. The summary reaches an AI provider only if you paste it into their assistant, under your own account. It holds totals, breakdowns and your largest trades, never the CSV. Use **See exactly what will be copied** to review it first.
 
 ## Verify it yourself
 

@@ -12,7 +12,7 @@ nav_order: 1
 
 ---
 
-Filters sit in the bar under the header and apply to the Report, Trades and Ask Claude views. [Research]({{ '/views/research/' | relative_url }}) has its own filter bar and always starts from the whole account.
+Filters sit in the bar under the header and apply to the Report, Trades and Ask AI views. [Research]({{ '/views/research/' | relative_url }}) has its own filter bar and always starts from the whole account.
 
 ## Date range
 

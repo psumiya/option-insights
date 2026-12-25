@@ -1,11 +1,11 @@
 /**
- * Ask Claude view
- * Suggested questions and a free-text box. Copy for Claude puts a summary of
- * the trades in the current filters, plus the question, on the clipboard and
- * opens claude.ai in a new tab. The site makes no request of its own: the
+ * Ask AI view
+ * Suggested questions and a free-text box. The copy button puts a summary of
+ * the trades in the current filters, plus the question, on the clipboard to
+ * paste into any AI assistant. The site makes no request of its own: the
  * text only leaves the browser when the person pastes it.
  */
-class AskClaudePanel {
+class AskAiPanel {
   constructor(containerId) {
     this.container = document.getElementById(containerId);
     if (!this.container) {
@@ -38,7 +38,7 @@ class AskClaudePanel {
       ? `The summary covers ${closed} closed trade${closed === 1 ? '' : 's'}`
         + `${open ? ` and ${open} open position${open === 1 ? '' : 's'}` : ''}: ${this.scope}.`
       : 'Load trades, or change the filters above, to have something to ask about.';
-    this.buttons.forEach(button => { button.disabled = !ready; });
+    this.copyButton.disabled = !ready;
     this._setStatus('');
     if (!ready) {
       this.preview.open = false;
@@ -62,21 +62,19 @@ class AskClaudePanel {
     card.setAttribute('aria-labelledby', 'ask-title');
     card.innerHTML = `
       <div class="card-head">
-        <h2 id="ask-title" class="card-title">Ask Claude</h2>
-        <p class="card-sub">Pick a question or write your own. Copy for Claude puts a summary of the
-          trades in the current filters, plus your question, on your clipboard and opens claude.ai in a
-          new tab, ready to paste.</p>
+        <h2 id="ask-title" class="card-title">Ask AI</h2>
+        <p class="card-sub">Pick a question or write your own, then copy it with a summary of the trades
+          in the current filters and paste it into any AI assistant.</p>
       </div>
-      <p class="ask-notice">Nothing leaves your browser until you paste it. What you paste goes to
-        Anthropic under your own Claude account. The summary holds totals, breakdowns and your largest
-        trades, never the CSV itself.</p>
+      <p class="ask-notice">Nothing leaves your browser until you paste it. What you paste goes to the
+        AI provider you choose, under your own account. The summary holds totals, breakdowns and your
+        largest trades, never the CSV itself.</p>
       <div class="ask-questions" role="group" aria-label="Suggested questions"></div>
       <label class="ask-label" for="ask-question">Your question</label>
       <textarea id="ask-question" class="ask-question" rows="3"
         placeholder="For example: why did August go badly?"></textarea>
       <div class="ask-actions">
-        <button type="button" class="btn-primary" data-ask="open">Copy for Claude</button>
-        <button type="button" class="btn-secondary" data-ask="copy">Copy only</button>
+        <button type="button" class="btn-primary ask-copy">Copy question and summary</button>
         <span class="ask-status" role="status" aria-live="polite"></span>
       </div>
       <p class="ask-count"></p>
@@ -92,7 +90,7 @@ class AskClaudePanel {
     this.countLine = card.querySelector('.ask-count');
     this.preview = card.querySelector('.ask-preview');
     this.previewText = card.querySelector('.ask-preview-text');
-    this.buttons = [...card.querySelectorAll('[data-ask]')];
+    this.copyButton = card.querySelector('.ask-copy');
 
     const chips = card.querySelector('.ask-questions');
     AiContext.QUESTIONS.forEach(item => {
@@ -119,9 +117,7 @@ class AskClaudePanel {
     this.preview.addEventListener('toggle', () => {
       if (this.preview.open) this._renderPreview();
     });
-    this.buttons.forEach(button => {
-      button.addEventListener('click', () => this._copy(button.dataset.ask === 'open'));
-    });
+    this.copyButton.addEventListener('click', () => this._copy());
 
     this.update([], '');
   }
@@ -136,7 +132,7 @@ class AskClaudePanel {
       return;
     }
     const text = this._text();
-    this.previewText.textContent = text;
+    if (this.previewText.textContent !== text) this.previewText.textContent = text;
     this.preview.querySelector('summary').textContent =
       `See exactly what will be copied (${text.length.toLocaleString()} characters)`;
   }
@@ -146,13 +142,8 @@ class AskClaudePanel {
     this.status.className = `ask-status${tone ? ` ask-status-${tone}` : ''}`;
   }
 
-  /**
-   * Copy the full text, and optionally open claude.ai
-   * The clipboard write starts while the click still counts as a user
-   * gesture and before the new tab takes focus; the tab opens in the same
-   * gesture so popup blockers allow it.
-   */
-  _copy(openClaude) {
+  /** Copy the full text while the click still counts as a user gesture. */
+  _copy() {
     if (!this.trades.length) return;
     if (!this.question.value.trim()) {
       this._setStatus('Pick a question or write your own first.', 'warn');
@@ -164,12 +155,9 @@ class AskClaudePanel {
     const write = navigator.clipboard && navigator.clipboard.writeText
       ? navigator.clipboard.writeText(text)
       : Promise.reject(new Error('Clipboard unavailable'));
-    if (openClaude) window.open('https://claude.ai/new', '_blank', 'noopener');
 
     write.then(
-      () => this._setStatus(openClaude
-        ? 'Copied. Paste it into the new Claude tab.'
-        : 'Copied. Paste it into Claude.', 'ok'),
+      () => this._setStatus('Copied. Paste it into any AI assistant.', 'ok'),
       () => this._copyByHand()
     );
   }
@@ -189,5 +177,5 @@ class AskClaudePanel {
 }
 
 if (typeof window !== 'undefined') {
-  window.AskClaudePanel = AskClaudePanel;
+  window.AskAiPanel = AskAiPanel;
 }

@@ -20,7 +20,7 @@ The app has five views. **Report** walks through your P/L by symbol, strategy, t
 and outcome, and clicking any chart filters the whole app. **Research** checks whether a
 pattern is an edge or luck. **SPX 0DTE** lines up your same-day SPX trades against how
 far SPX moved that day. **Trades** lists the reconstructed trades behind every chart.
-**Ask Claude** copies a summary of your trades for you to paste into Claude. The
+**Ask AI** copies a summary of your trades to paste into any AI assistant. The
 [documentation](https://psumiya.github.io/option-insights/docs/) covers each view, the
 filters and how P/L is calculated.
 
@@ -28,8 +28,8 @@ filters and how P/L is calculated.
 
 Everything runs in your browser. Your CSV is never uploaded, data is kept in
 localStorage, and there are no analytics calls. The only network requests are for the
-site's own cached SPX and VIX files. Ask Claude only copies text to your clipboard; it
-reaches Anthropic only if you paste it yourself.
+site's own cached SPX and VIX files. Ask AI only copies text to your clipboard; it
+reaches an AI provider only if you paste it yourself.
 
 ## Local Development
 

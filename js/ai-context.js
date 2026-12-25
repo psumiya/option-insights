@@ -1,7 +1,7 @@
 /**
  * AI Context
  * Turns the trades in the current view into a compact plain-text summary a
- * person can paste into Claude, with a fixed preamble and their question.
+ * person can paste into any AI assistant, with a fixed preamble and their question.
  * Totals, breakdowns and the largest trades only: never the raw CSV rows.
  * Pure: no DOM, no network, the same text for the same trades.
  */

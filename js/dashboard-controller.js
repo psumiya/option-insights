@@ -52,7 +52,7 @@ class DashboardController {
     };
 
     this.tradesTable = new TradesTable('trades-table');
-    this.askPanel = new AskClaudePanel('ask-claude');
+    this.askPanel = new AskAiPanel('ask-ai');
     this.lazy = new LazyRenderer();
     this.reportNav = new ReportNav();
     this.reportNav.initialize();

@@ -1,6 +1,6 @@
 /**
  * Win Rate Chart Component
- * Renders a grouped bar chart showing win count, percentage, and dollar amounts by strategy
+ * Renders a grouped bar chart showing dollars won and lost by strategy, labelled with win rate
  * Requirements: 5.1, 5.2, 5.3, 5.4, 5.5
  */
 class WinRateChart {
@@ -137,13 +137,12 @@ class WinRateChart {
       .range([0, this.width])
       .padding(0.3);
 
-    // Calculate max value for y-axis (use max of wins or losses count)
-    const maxCount = this.data.length > 0 
-      ? Math.max(...this.data.map(d => Math.max(d.wins, d.losses)))
-      : 1; // Default to 1 if no data to avoid invalid scale
+    const maxAmount = Math.max(
+      ...this.data.map(d => Math.max(Math.abs(d.totalWinAmount), Math.abs(d.totalLossAmount)))
+    ) || 1;
 
     this.yScale
-      .domain([0, maxCount])
+      .domain([0, maxAmount])
       .range([this.height, 0])
       .nice();
 
@@ -152,6 +151,8 @@ class WinRateChart {
 
     // Render grouped bars (Requirement 5.1)
     this._renderBars();
+
+    this._renderWinRateLabels();
 
     // Render legend (Requirement 5.1)
     if (this.options.showLegend) {
@@ -189,7 +190,7 @@ class WinRateChart {
       .ticks(isMobile ? 4 : 6)
       .tickSize(0)
       .tickPadding(10)
-      .tickFormat(d => d.toFixed(0));
+      .tickFormat(d => '$' + d3.format('~s')(d));
 
     this.yAxisGroup
       .call(yAxis)
@@ -222,7 +223,7 @@ class WinRateChart {
       .style('fill', 'var(--svg-text-primary)')
       .attr('font-size', '14px')
       .attr('font-weight', '600')
-      .text('Trade Count');
+      .text('Amount Won / Lost');
 
     // X-axis label
     this.chartGroup.append('text')
@@ -299,9 +300,9 @@ class WinRateChart {
         const baseX = this.xScale(d.strategy);
         return d.type === 'wins' ? baseX : baseX + barWidth;
       })
-      .attr('y', d => this.yScale(d.value))
+      .attr('y', d => this.yScale(Math.abs(d.amount)))
       .attr('width', barWidth)
-      .attr('height', d => Math.max(0, this.height - this.yScale(d.value)))
+      .attr('height', d => Math.max(0, this.height - this.yScale(Math.abs(d.amount))))
       .attr('fill', d => this.colorScale(d.type));
 
     // Exit
@@ -311,6 +312,25 @@ class WinRateChart {
       .attr('y', this.height)
       .attr('height', 0)
       .remove();
+  }
+
+  /**
+   * Render each strategy's win rate above its pair of bars
+   * @private
+   */
+  _renderWinRateLabels() {
+    this.barsGroup
+      .selectAll('.win-rate-label')
+      .data(this.data, d => d.strategy)
+      .join('text')
+      .attr('class', 'win-rate-label')
+      .attr('x', d => this.xScale(d.strategy) + this.xScale.bandwidth() / 2)
+      .attr('y', d => this.yScale(Math.max(Math.abs(d.totalWinAmount), Math.abs(d.totalLossAmount))) - 5)
+      .attr('text-anchor', 'middle')
+      .attr('font-size', this.width < 500 ? '9px' : '11px')
+      .style('fill', 'var(--svg-text-primary)')
+      .style('pointer-events', 'none')
+      .text(d => `${d.winRate.toFixed(0)}%`);
   }
 
   /**

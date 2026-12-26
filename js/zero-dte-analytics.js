@@ -142,14 +142,14 @@ const ZeroDteAnalytics = (() => {
         sortRows(rows).forEach(row => {
             if (OPEN.has(row.s)) {
                 const side = row.s === 'Sell to Open' ? 'short' : 'long';
-                const et = MarketCalendar.toEt(new Date(row.t));
+                const session = MarketCalendar.toSession(new Date(row.t));
                 let pos = null;
-                if (et.date === row.e) {
+                if (session.date === row.e) {
                     const id = row.o || row.t;
                     pos = positions.get(id);
                     if (!pos) {
                         pos = {
-                            id, date: row.e, time: row.t, entryMinutes: et.minutes,
+                            id, date: row.e, time: row.t, entryMinutes: session.minutes,
                             rawLegs: [], openingTotal: 0, closingTotal: 0, openQty: 0, closeKinds: new Set()
                         };
                         positions.set(id, pos);

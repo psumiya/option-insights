@@ -70,8 +70,24 @@ test('pickRows parses totals with thousands separators and two-digit expirations
     assert.strictEqual(rows.some(r => r.s === 'Assignment' || r.s === 'Exercise'), false);
 });
 
-test('only positions opened on their expiration day in ET count as 0DTE', () => {
-    assert.deepStrictEqual(positions.map(p => p.id).sort(), ['B', 'C', 'D']);
+test('positions opened in the expiration day session, evening before included, count as 0DTE', () => {
+    assert.deepStrictEqual(positions.map(p => p.id).sort(), ['B', 'C', 'D', 'F']);
+    assert.strictEqual(byId.F.date, '2026-11-10');
+    assert.strictEqual(byId.F.entryMinutes, 21 * 60 + 30 - 24 * 60);
+});
+
+test('the overnight session starts at 20:15 ET and skips weekends and holidays', () => {
+    const ids = (date, exp) => Z.buildPositions(Z.pickRows([raw(date, 'Buy to Open', 7600, 'CALL', exp, 1, '-100.00', 'X')])).map(p => p.id);
+    assert.deepStrictEqual(ids('2026-11-09T20:14:00-0500', '11/10/26'), []);
+    assert.deepStrictEqual(ids('2026-11-09T20:15:00-0500', '11/10/26'), ['X']);
+    assert.deepStrictEqual(ids('2026-11-09T21:00:00-0500', '11/11/26'), []);
+    assert.deepStrictEqual(ids('2026-11-08T21:00:00-0500', '11/09/26'), ['X']);
+    assert.deepStrictEqual(ids('2026-09-06T21:00:00-0400', '09/08/26'), ['X']);
+});
+
+test('an evening entry is measured on the session bar as a morning entry', () => {
+    const m = Z.measure([byId.F], { prevClose: 7400, bars: [{ d: '2026-11-10', o: 7460, h: 7490, l: 7440, c: 7480 }] });
+    assert.strictEqual(m.positions[0].entry, 'am');
 });
 
 test('a close matches the oldest lot first, even when that lot is not 0DTE', () => {
@@ -125,7 +141,7 @@ test('distance bands put the wrong side of the open first', () => {
 test('measure uses the day bar for moves, distance, hit and ITM at close', () => {
     const m = Z.measure(positions, spx);
     assert.deepStrictEqual(m.missingDays, ['2026-11-04']);
-    assert.deepStrictEqual(m.pending.map(p => p.id), ['B']);
+    assert.deepStrictEqual(m.pending.map(p => p.id), ['B', 'F']);
     assert.strictEqual(m.positions.length, 1);
 
     const c = m.positions[0];

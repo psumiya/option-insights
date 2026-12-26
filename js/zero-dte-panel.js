@@ -150,7 +150,7 @@ class ZeroDtePanel {
 
         this.measured = ZeroDteAnalytics.measure(this.positions, this.spx);
         if (!this.measured.positions.length && !this.measured.pending.length) {
-            this.container.innerHTML = `${this.bannerHtml()}<div class="zd-empty"><p>No SPX 0DTE trades found in this export. A 0DTE trade here is an SPX option position opened on its expiration day.</p></div>`;
+            this.container.innerHTML = `${this.bannerHtml()}<div class="zd-empty"><p>No SPX 0DTE trades found in this export. A 0DTE trade here is an SPX option position opened on its expiration day or in the overnight session leading into it.</p></div>`;
             return;
         }
 
@@ -584,7 +584,7 @@ class ZeroDtePanel {
             const cls = p.outcome === 'Open' ? 'zd-open' : (p.pl > 0 ? 'zd-win' : 'zd-loss');
             const ks = p.legs.map(l => l.strike);
             const tip = `${ZeroDtePanel.etTime(p.entryMinutes)} ET · ${p.structure} · ${ZeroDtePanel.legsText(p.legs)} · ${p.outcome} · ${ZeroDtePanel.money(p.pl, 2)}`;
-            const label = narrow ? ZeroDtePanel.etTime(p.entryMinutes) : `${ZeroDtePanel.etTime(p.entryMinutes)} ${p.structure}`;
+            const label = narrow ? ZeroDtePanel.etTime(p.entryMinutes).replace('Eve ', '') : `${ZeroDtePanel.etTime(p.entryMinutes)} ${p.structure}`;
             return `
                 <g class="zd-ladder-row ${cls}">
                     <title>${ZeroDtePanel.esc(tip)}</title>
@@ -611,9 +611,9 @@ class ZeroDtePanel {
         return `
             <footer class="zd-footer">
                 <p><strong>Sources.</strong> SPX daily open, high, low and close from Yahoo Finance (^GSPC), and VIX open and close (^VIX), cached with this site and refreshed each weekday after the close. ${this.demo ? 'Demo trades are generated in this browser against those SPX bars, with prices from a simple model.' : 'Trades come from your tastytrade export and never leave this browser.'}</p>
-                <p><strong>0DTE.</strong> An SPX option position opened on its expiration day, in Eastern time. Positions opened on an earlier day, including the evening before in the overnight session, are left out. Closes are matched to opening lots first in, first out, and P&amp;L includes fees.</p>
+                <p><strong>0DTE.</strong> An SPX option position opened on its expiration day, in Eastern time, or from 8:15 PM the evening before, when that day's overnight session starts. Those evening entries are marked Eve and count as before 11:00 ET. Positions opened earlier are left out. Closes are matched to opening lots first in, first out, and P&amp;L includes fees.</p>
                 ${missing.length ? `<p><strong>Days left out.</strong> No published SPX bar for ${missing.map(ZeroDtePanel.longDate).join(', ')}.</p>` : ''}
-                <p><strong>Caveat.</strong> Strike distances use the day's open because the export doesn't record SPX at the moment of entry. For afternoon entries the open can be far from where SPX actually was.</p>
+                <p><strong>Caveat.</strong> Strike distances use the day's open because the export doesn't record SPX at the moment of entry. For overnight and afternoon entries the open can be far from where SPX actually was.</p>
             </footer>`;
     }
 
@@ -650,6 +650,7 @@ class ZeroDtePanel {
     }
 
     static etTime(minutes) {
+        if (minutes < 0) return `Eve ${ZeroDtePanel.etTime(minutes + 24 * 60)}`;
         const h = Math.floor(minutes / 60);
         return `${h % 12 || 12}:${String(minutes % 60).padStart(2, '0')}${h < 12 ? 'a' : 'p'}`;
     }

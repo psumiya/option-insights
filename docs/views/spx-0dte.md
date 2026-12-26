@@ -25,6 +25,8 @@ A trade is 0DTE when an SPX option position is opened on its expiration day, in 
 
 Closes are matched to opening lots first in, first out across every SPX lot, so a close is never credited to the wrong position. Legs opened together are grouped into one position and named from their strikes: iron condor, put or call credit spread, butterfly, short put and so on. P/L includes fees and cash settlement.
 
+A roll stays with the trade it came from. When one order closes part of a position and opens a replacement leg with the same expiration, the new leg joins that position, and the **Legs** column shows what was swapped, such as `rolled +7145P → +7140P`. The structure, strikes and max loss still describe the original entry. If the position was opened on an earlier day, its rolled legs are left out too. An order that closes the whole position and opens another counts as two trades, and so does a leg closed and replaced in separate orders.
+
 Each position gets one of four outcomes: **Expired** worthless, **Settled ITM** in cash, **Closed early**, or **Open**.
 
 ## Data freshness
@@ -109,7 +111,7 @@ SPX 0DTE options settle on the close, so for a trade that expired or settled in 
 
 What the export can't say is what the new long strike would have cost at entry. That cost has hard limits. A wider long is further out of the money, so it costs between nothing and what you paid for the original long. A narrower long costs at least what you paid, and no more than that plus the points it moved closer, or the premium of the short itself. Each what-if result is shown as the range those limits allow.
 
-Trades closed early or still open keep their actual P/L at a new width, since nothing in the export says what a different long would have closed at. They still count toward average max loss, which is set at entry. Structures without a credit spread on each side (naked shorts, debit spreads, butterflies, strangles) are left unchanged. A note under the table counts each group.
+Trades closed early, rolled or still open keep their actual P/L at a new width, since nothing in the export says what a different long would have closed at. They still count toward average max loss, which is set at entry. Structures without a credit spread on each side (naked shorts, debit spreads, butterflies, strangles) are left unchanged. A note under the table counts each group.
 
 {: .note }
 Settlement uses the SPX daily close from the cached data, which can differ by a few cents from the official settlement print.

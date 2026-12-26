@@ -423,7 +423,7 @@ class ZeroDtePanel {
             notes.push(c.modeled
                 ? `${c.modeled} trade${c.modeled === 1 ? '' : 's'} re-run at $${wi.width} wide.`
                 : `No trades in view could be re-run at $${wi.width} wide.`);
-            if (c.kept) notes.push(`${c.kept} closed early or still open keep their actual result, since the export can't say what the new long would have closed at.`);
+            if (c.kept) notes.push(`${c.kept} closed early, rolled or still open keep their actual result, since the export can't say what the new long would have closed at.`);
             if (c.noWidth) notes.push(`${c.noWidth} without a credit spread on each side (naked shorts, debit spreads, butterflies and others) are unchanged.`);
         }
         if (c.skipped) notes.push(`${c.skipped} skipped by your rules.`);
@@ -518,7 +518,7 @@ class ZeroDtePanel {
             <tr>
                 <td>${ZeroDtePanel.etTime(p.entryMinutes)}</td>
                 <td>${ZeroDtePanel.esc(p.structure)}</td>
-                <td class="zd-legs">${ZeroDtePanel.legsText(p.legs)}</td>
+                <td class="zd-legs">${ZeroDtePanel.positionText(p)}</td>
                 <td>${p.outcome}</td>
                 <td class="zd-num ${ZeroDtePanel.plClass(p.pl)}">${ZeroDtePanel.money(p.pl, 2)}</td>
             </tr>`).join('');
@@ -532,7 +532,7 @@ class ZeroDtePanel {
                 <td class="zd-num">${ZeroDtePanel.signedPct(d.move)}</td>
                 <td>${ZeroDtePanel.etTime(p.entryMinutes)}</td>
                 <td>${ZeroDtePanel.esc(p.structure)}</td>
-                <td class="zd-legs">${ZeroDtePanel.legsText(p.legs)}</td>
+                <td class="zd-legs">${ZeroDtePanel.positionText(p)}</td>
                 <td>${p.outcome}</td>
                 <td class="zd-num ${ZeroDtePanel.plClass(p.pl)}">${ZeroDtePanel.money(p.pl, 2)}</td>
             </tr>`)).join('');
@@ -583,7 +583,7 @@ class ZeroDtePanel {
             const y = top + i * rowH + rowH / 2;
             const cls = p.outcome === 'Open' ? 'zd-open' : (p.pl > 0 ? 'zd-win' : 'zd-loss');
             const ks = p.legs.map(l => l.strike);
-            const tip = `${ZeroDtePanel.etTime(p.entryMinutes)} ET · ${p.structure} · ${ZeroDtePanel.legsText(p.legs)} · ${p.outcome} · ${ZeroDtePanel.money(p.pl, 2)}`;
+            const tip = `${ZeroDtePanel.etTime(p.entryMinutes)} ET · ${p.structure} · ${ZeroDtePanel.positionText(p)} · ${p.outcome} · ${ZeroDtePanel.money(p.pl, 2)}`;
             const label = narrow ? ZeroDtePanel.etTime(p.entryMinutes).replace('Eve ', '') : `${ZeroDtePanel.etTime(p.entryMinutes)} ${p.structure}`;
             return `
                 <g class="zd-ladder-row ${cls}">
@@ -657,6 +657,11 @@ class ZeroDtePanel {
 
     static legsText(legs) {
         return legs.map(l => `${l.side === 'short' ? '−' : '+'}${l.qty > 1 ? `${l.qty}×` : ''}${l.strike}${l.type}`).join(' ');
+    }
+
+    static positionText(pos) {
+        const rolls = pos.rolls.map(r => `rolled ${ZeroDtePanel.legsText(r.out)} → ${ZeroDtePanel.legsText(r.in)}`);
+        return [ZeroDtePanel.legsText(pos.legs), ...rolls].join(' · ');
     }
 
     static parseIso(iso) {

@@ -107,6 +107,64 @@ test('cash settlements count toward P&L and mark the position settled', () => {
     assert.strictEqual(c.credit, true);
 });
 
+test('a leg rolled in one order stays with its original position', () => {
+    const [p, ...rest] = Z.buildPositions(Z.pickRows([
+        raw('2026-12-10T07:13:09-0800', 'Buy to Open', 7145, 'PUT', '12/10/26', 1, '-971.72', 'A'),
+        raw('2026-12-10T07:13:09-0800', 'Sell to Open', 7150, 'PUT', '12/10/26', 1, '1,058.28', 'A'),
+        raw('2026-12-10T07:19:39-0800', 'Buy to Open', 7140, 'PUT', '12/10/26', 1, '-1,831.72', 'B'),
+        raw('2026-12-10T07:19:39-0800', 'Sell to Close', 7145, 'PUT', '12/10/26', 1, '1,999.28', 'B'),
+        raw('2026-12-10T14:00:00-0800', 'Cash Settled Assignment', 7150, 'PUT', '12/10/26', 1, '-10,348.00'),
+        raw('2026-12-10T14:00:00-0800', 'Cash Settled Exercise', 7140, 'PUT', '12/10/26', 1, '9,338.00')
+    ].reverse()));
+    assert.strictEqual(rest.length, 0);
+    assert.strictEqual(p.structure, 'Put credit spread');
+    assert.strictEqual(p.outcome, 'Settled ITM');
+    assert.strictEqual(p.openingTotal, 86.56);
+    assert.strictEqual(p.pl, -755.88);
+    assert.deepStrictEqual(p.legs.map(l => l.strike), [7145, 7150]);
+    assert.deepStrictEqual(p.rolls.map(r => [r.out.map(l => l.strike), r.in.map(l => l.strike)]), [[[7145], [7140]]]);
+    const measured = Z.measure([p], { prevClose: 7200, bars: [{ d: '2026-12-10', o: 7200, h: 7210, l: 7000, c: 7046.57 }] }).positions;
+    const row = Z.whatIf(measured, { width: 25 }).rows[0];
+    assert.deepStrictEqual([row.status, row.low, row.high], ['kept', -755.88, -755.88]);
+});
+
+test('a rolled leg that then expires leaves the position expired', () => {
+    const [p] = Z.buildPositions(Z.pickRows([
+        raw('2026-12-10T07:00:00-0800', 'Buy to Open', 7000, 'PUT', '12/10/26', 1, '-50.00', 'A'),
+        raw('2026-12-10T07:00:00-0800', 'Sell to Open', 7010, 'PUT', '12/10/26', 1, '100.00', 'A'),
+        raw('2026-12-10T08:00:00-0800', 'Buy to Open', 6990, 'PUT', '12/10/26', 1, '-20.00', 'B'),
+        raw('2026-12-10T08:00:00-0800', 'Sell to Close', 7000, 'PUT', '12/10/26', 1, '30.00', 'B'),
+        raw('2026-12-10T13:00:00-0800', 'Expiration', 7010, 'PUT', '12/10/26', 1, '0.00'),
+        raw('2026-12-10T13:00:00-0800', 'Expiration', 6990, 'PUT', '12/10/26', 1, '0.00')
+    ].reverse()));
+    assert.strictEqual(p.outcome, 'Expired');
+    assert.strictEqual(p.pl, 60);
+});
+
+test('a same-day roll of a spread opened earlier is not a 0DTE trade', () => {
+    assert.deepStrictEqual(Z.buildPositions(Z.pickRows([
+        raw('2026-12-16T11:51:08-0800', 'Buy to Open', 7175, 'CALL', '12/17/26', 1, '-48.72', 'A'),
+        raw('2026-12-16T11:51:08-0800', 'Sell to Open', 7200, 'CALL', '12/17/26', 1, '30.28', 'A'),
+        raw('2026-12-17T02:44:01-0800', 'Buy to Open', 7150, 'CALL', '12/17/26', 1, '-225.72', 'B'),
+        raw('2026-12-17T02:44:01-0800', 'Sell to Close', 7175, 'CALL', '12/17/26', 1, '118.28', 'B'),
+        raw('2026-12-17T07:28:14-0800', 'Buy to Close', 7200, 'CALL', '12/17/26', 1, '-105.72', 'C'),
+        raw('2026-12-17T07:28:14-0800', 'Sell to Close', 7150, 'CALL', '12/17/26', 1, '829.28', 'C')
+    ].reverse())), []);
+});
+
+test('an order that closes a whole spread and opens another counts as two trades', () => {
+    const two = Z.buildPositions(Z.pickRows([
+        raw('2026-12-10T07:00:00-0800', 'Buy to Open', 7000, 'PUT', '12/10/26', 1, '-50.00', 'A'),
+        raw('2026-12-10T07:00:00-0800', 'Sell to Open', 7010, 'PUT', '12/10/26', 1, '100.00', 'A'),
+        raw('2026-12-10T08:00:00-0800', 'Sell to Close', 7000, 'PUT', '12/10/26', 1, '30.00', 'B'),
+        raw('2026-12-10T08:00:00-0800', 'Buy to Close', 7010, 'PUT', '12/10/26', 1, '-70.00', 'B'),
+        raw('2026-12-10T08:00:00-0800', 'Buy to Open', 6980, 'PUT', '12/10/26', 1, '-40.00', 'B'),
+        raw('2026-12-10T08:00:00-0800', 'Sell to Open', 6990, 'PUT', '12/10/26', 1, '90.00', 'B')
+    ].reverse()));
+    assert.deepStrictEqual(two.map(p => [p.id, p.pl, p.outcome]), [['A', 10, 'Closed early'], ['B', 50, 'Open']]);
+    assert.ok(two.every(p => p.rolls.length === 0));
+});
+
 test('structures are named from their legs', () => {
     const leg = (strike, type, side, qty = 1) => ({ symbol: `${strike}${type}${side}`, strike, type, side, qty });
     assert.strictEqual(Z.nameStructure([leg(7450, 'P', 'short'), leg(7440, 'P', 'long')], 100), 'Put credit spread');

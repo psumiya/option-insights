@@ -138,26 +138,55 @@ const ZeroDteAnalytics = (() => {
     function buildPositions(rows) {
         const positions = new Map();
         const lots = new Map();
+        const rolls = new Map();
+        const sorted = sortRows(rows);
+        const closesByOrder = new Map();
+        sorted.filter(r => r.o && CLOSE.has(r.s)).forEach(r => {
+            if (!closesByOrder.has(r.o)) closesByOrder.set(r.o, []);
+            closesByOrder.get(r.o).push(r);
+        });
 
-        sortRows(rows).forEach(row => {
+        const findRoll = row => {
+            const closing = new Map();
+            const out = [];
+            (closesByOrder.get(row.o) || []).forEach(close => {
+                const lot = (lots.get(close.y) || []).find(l => l.remaining > 0 && l.side === CLOSE_SIDE[close.s]);
+                if (!lot || lot.pos.date !== row.e) return;
+                closing.set(lot.pos, (closing.get(lot.pos) || 0) + Math.min(lot.remaining, close.q));
+                out.push({ strike: close.k, type: close.p, side: lot.side, qty: close.q });
+            });
+            if (closing.size !== 1) return null;
+            const [[pos, qty]] = closing;
+            if (pos.openQty <= qty + 1e-9) return null;
+            const roll = { order: row.o, time: row.t, out, in: [] };
+            pos.rolls.push(roll);
+            return { pos, roll };
+        };
+
+        sorted.forEach(row => {
             if (OPEN.has(row.s)) {
                 const side = row.s === 'Sell to Open' ? 'short' : 'long';
                 const session = MarketCalendar.toSession(new Date(row.t));
-                let pos = null;
-                if (session.date === row.e) {
-                    const id = row.o || row.t;
-                    pos = positions.get(id);
-                    if (!pos) {
-                        pos = {
-                            id, date: row.e, time: row.t, entryMinutes: session.minutes,
-                            rawLegs: [], openingTotal: 0, closingTotal: 0, openQty: 0, closeKinds: new Set()
-                        };
-                        positions.set(id, pos);
-                    }
+                const id = row.o || row.t;
+                const key = `${id}|${row.e}`;
+                if (!rolls.has(key)) rolls.set(key, findRoll(row));
+                const rolled = rolls.get(key);
+                let pos = rolled ? rolled.pos : positions.get(key);
+                if (!pos) {
+                    pos = {
+                        id, sameDay: session.date === row.e, date: row.e, time: row.t, entryMinutes: session.minutes,
+                        rawLegs: [], rolls: [], openingTotal: 0, closingTotal: 0, openQty: 0, closeKinds: new Set()
+                    };
+                    positions.set(key, pos);
+                }
+                if (rolled) {
+                    rolled.roll.in.push({ strike: row.k, type: row.p, side, qty: row.q });
+                    pos.closingTotal += row.v;
+                } else {
                     pos.rawLegs.push({ symbol: row.y, strike: row.k, type: row.p, side, qty: row.q, open: row.v });
                     pos.openingTotal += row.v;
-                    pos.openQty += row.q;
                 }
+                pos.openQty += row.q;
                 if (!lots.has(row.y)) lots.set(row.y, []);
                 lots.get(row.y).push({ pos, side, remaining: row.q });
                 return;
@@ -171,15 +200,14 @@ const ZeroDteAnalytics = (() => {
                 const take = Math.min(lot.remaining, remaining);
                 lot.remaining -= take;
                 remaining -= take;
-                if (lot.pos) {
-                    lot.pos.closingTotal += row.v * take / row.q;
-                    lot.pos.openQty -= take;
-                    lot.pos.closeKinds.add(row.s);
-                }
+                lot.pos.closingTotal += row.v * take / row.q;
+                lot.pos.openQty -= take;
+                if (!lot.pos.rolls.some(r => r.order === row.o)) lot.pos.closeKinds.add(row.s);
             }
         });
 
         return [...positions.values()]
+            .filter(pos => pos.sameDay)
             .map(pos => {
                 const legs = mergeLegs(pos.rawLegs);
                 const structure = nameStructure(legs, pos.openingTotal);
@@ -191,6 +219,7 @@ const ZeroDteAnalytics = (() => {
                     time: pos.time,
                     entryMinutes: pos.entryMinutes,
                     legs,
+                    rolls: pos.rolls.map(r => ({ time: r.time, out: r.out, in: r.in })),
                     structure,
                     credit: CREDIT_STRUCTURES.has(structure),
                     openingTotal: round2(pos.openingTotal),
@@ -407,7 +436,7 @@ const ZeroDteAnalytics = (() => {
                         const side = r.sides.find(s => s.long === leg);
                         return side ? { ...leg, strike: side.newLong } : leg;
                     });
-                    if (pos.outcome === 'Expired' || pos.outcome === 'Settled ITM') {
+                    if (!pos.rolls.length && (pos.outcome === 'Expired' || pos.outcome === 'Settled ITM')) {
                         low = pos.pl + r.settleDelta + r.creditLow;
                         high = pos.pl + r.settleDelta + r.creditHigh;
                         status = 'modeled';

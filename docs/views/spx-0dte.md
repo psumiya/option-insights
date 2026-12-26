@@ -21,7 +21,7 @@ This view needs a tastytrade transactions export, because it relies on the time 
 
 ## Which trades count
 
-A trade is 0DTE when an SPX option position is opened on its expiration day, in Eastern time. Positions opened on an earlier day are left out, including ones opened the evening before in the overnight session.
+A trade is 0DTE when an SPX option position is opened on its expiration day, in Eastern time, or from 8:15 PM the evening before, when that day's overnight session starts. A Sunday evening trade belongs to Monday, or to Tuesday when Monday is a holiday. Evening entries are marked **Eve**. Positions opened earlier are left out.
 
 Closes are matched to opening lots first in, first out across every SPX lot, so a close is never credited to the wrong position. Legs opened together are grouped into one position and named from their strikes: iron condor, put or call credit spread, butterfly, short put and so on. P/L includes fees and cash settlement.
 
@@ -53,7 +53,7 @@ Rows show trades and days, win rate and net P/L.
 Two toggles change how the move is read:
 
 - **Day move measure**: **Open → close** measures the session alone. **Prior close → close** includes the overnight gap.
-- **Entry time**: any entry, entries before 11:00 ET, or entries at 11:00 ET or later.
+- **Entry time**: any entry, entries before 11:00 ET (including the evening before), or entries at 11:00 ET or later.
 
 Tap a row to filter the rest of the page to that day type. Tap it again to clear it.
 
@@ -75,7 +75,7 @@ Each band shows:
 Tap a row to filter the page to that band.
 
 {: .warning }
-Distances use the day's open, because the export doesn't record SPX at the moment of entry. For afternoon entries the open can be far from where SPX actually was.
+Distances use the day's open, because the export doesn't record SPX at the moment of entry. For overnight and afternoon entries the open can be far from where SPX actually was.
 
 ## Day explorer
 

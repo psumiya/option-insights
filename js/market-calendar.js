@@ -10,6 +10,7 @@ const MarketCalendar = (() => {
     const FIRST_YEAR = 2025;
     const LAST_YEAR = 2027;
     const CLOSE_CUTOFF_MINUTES = 16 * 60 + 15;
+    const OVERNIGHT_OPEN_MINUTES = 20 * 60 + 15;
     const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
     const etParts = new Intl.DateTimeFormat('en-US', {
@@ -64,6 +65,15 @@ const MarketCalendar = (() => {
         return { date: `${p.year}-${p.month}-${p.day}`, minutes: Number(p.hour) * 60 + Number(p.minute) };
     }
 
+    function toSession(date) {
+        const et = toEt(date);
+        if (et.minutes < OVERNIGHT_OPEN_MINUTES) return et;
+        const closed = iso => [0, 6].includes(new Date(`${iso}T00:00:00Z`).getUTCDay()) || HOLIDAYS.has(iso);
+        let session = addDays(et.date, 1);
+        while (closed(session)) session = addDays(session, 1);
+        return { date: session, minutes: et.minutes - 24 * 60 };
+    }
+
     function etDate(date) {
         return toEt(date).date;
     }
@@ -77,6 +87,6 @@ const MarketCalendar = (() => {
     return {
         FIRST_YEAR, LAST_YEAR,
         addDays, isTradingDay, previousTradingDay, tradingDaysBetween,
-        etDate, toEt, lastCompletedTradingDay
+        etDate, toEt, toSession, lastCompletedTradingDay
     };
 })();

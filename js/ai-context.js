@@ -57,10 +57,13 @@ const AiContext = (function () {
   ];
 
   const PREAMBLE = [
-    'Below is a summary of my own options trading results, computed by Option Insights '
-      + 'from my broker export. Please answer my question at the end using only these figures.',
+    'Below is a summary of my own options trading results, calculated from my broker’s '
+      + 'transaction export. Multi-leg positions are counted as one trade. Please answer my '
+      + 'question at the end using only these figures.',
     'If the question needs data the summary does not include, say what is missing rather than '
-      + 'guessing. Treat small samples with caution; the edge check marks groups too small to judge.',
+      + 'guessing. Treat small samples with caution. The edge check tests whether the average P/L '
+      + 'per trade differs from zero: “edge” means the 95% range is above zero, “losing” means it '
+      + 'is below, and “can’t tell yet” means it includes zero. Groups under 10 trades are not judged.',
     'This is a review of my own past trading, so please do not recommend specific securities to '
       + 'buy or sell. Keep the answer to short prose and cite the figures you rely on.'
   ].join('\n\n');
